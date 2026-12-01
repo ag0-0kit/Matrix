@@ -44,6 +44,7 @@ class Matrix():
         return Matrix([[sum([self[_][___]*other[___][__] for ___ in range(self.columns)]) for __ in range(other.columns)] for _ in range(self.rows)])
 
     def __pow__(self, other) -> Matrix:
+        if other == -1: return self.inverse()
         if self.columns != self.rows or type(other) != int or other <= 0: raise TypeError
         r = self.clone()
         for _ in range(other-1): r = r * self.clone()
