@@ -7,7 +7,7 @@ print(coefficients_1)
 print(constant_terms_1)
 print(Equation(coefficients_1, constant_terms_1))
 
-coefficients_2 =Matrix([[10,1,1],[2,-1,1],[1,2,-1]])
+coefficients_2 =Matrix([[10,0,1],[2,-1,0],[1,2,-1]])
 constant_terms_2 = Matrix([[6],[3],[2]])
 print(coefficients_2)
 print(constant_terms_2)
