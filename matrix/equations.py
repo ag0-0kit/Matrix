@@ -4,7 +4,7 @@ from . import ansi as COLORS
 class Equation:
     def __init__(self, coefficients: Matrix, constant_terms: Matrix):
         if coefficients.columns != coefficients.rows or coefficients.columns > 3: raise NotImplementedError
-        if coefficients.rows != constant_terms.rows and constant_terms != 1: raise TypeError
+        if coefficients.rows != constant_terms.rows or constant_terms.columns != 1: raise TypeError("Constant terms must have a height of coefficient terms and a width of 1.")
         self._coefficients = coefficients.clone()
         self._constant_terms = constant_terms.clone()
         self._res = self.resolve_equation(coefficients, constant_terms)
@@ -12,8 +12,8 @@ class Equation:
     def __call__(self) -> tuple[float]: return self.resolve_equation(self.coefficients, self.constant_terms)
     
     def __getitem__(self, idx)  -> float:
-        if type(idx) != int: raise TypeError
-        if idx < 0 or len(self._res) <= idx: raise ValueError
+        if type(idx) != int: raise TypeError("index type must be an integer.")
+        if idx < 0 or len(self._res) <= idx: raise IndexError("results index is out of range.")
         return self._res[idx]
 
     def __str__(self):
@@ -27,14 +27,14 @@ class Equation:
     @property
     def z(self) -> float: return self[2]
     @property
-    def coefficients(self) -> Matrix: return self._coefficients.clone()
+    def coefficients(self) -> Matrix: return self._coefficients.clone(False)
     @property
-    def constant_terms(self) -> Matrix: return self._constant_terms.clone()
+    def constant_terms(self) -> Matrix: return self._constant_terms.clone(False)
 
     @staticmethod
     def resolve_equation(coefficients: Matrix, constant_terms: Matrix) -> tuple[float]:
         if coefficients.columns != coefficients.rows or coefficients.columns > 3: raise NotImplementedError
-        if coefficients.rows != constant_terms.rows and constant_terms != 1: raise TypeError
+        if coefficients.rows != constant_terms.rows or constant_terms.columns != 1: raise TypeError("Constant terms must have a height of coefficient terms and a width of 1.")
         _ = coefficients.inverse() * constant_terms
         return tuple([round(__[0],3) for __ in _])
 
