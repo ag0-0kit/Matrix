@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import copy
 from . import ansi as COLORS
 from .error import UnmutableObject, warn
@@ -19,7 +21,7 @@ class Matrix():
         self._rows: int = 1
         self._columns: int = 1
         self.__locked: bool = False
-        if matrix:
+        if matrix is not None:
             _ = self.get_matrix_lenght(matrix)
             if _ == None or 0 in _: raise TypeError("matrix must be a proper MatrixValues object.")
             self._rows, self._columns, self.__matrix = _[0], _[1], matrix
@@ -51,7 +53,8 @@ class Matrix():
         return "┌"+" "*((l+2)*self.columns)+"┐\n"+"│ "+" │\n│ ".join([", ".join([" "*(l-len(str(self[_][__]))) + COLORS.cyan(str(self[_][__])) for __ in range(self.columns)]) for _ in range(self.rows)])+" │\n"+"└"+" "*((l+2)*self.columns)+"┘"
     
     def __eq__(self, other) -> bool:
-        if self.rows != other.rows or self.columns != other.columns or (type(other) != Matrix and type(other) != FrozenMatrix): return False
+        if type(other) != Matrix and type(other) != FrozenMatrix: return False
+        if self.rows != other.rows or self.columns != other.columns: return False
         return set([self[_][__] == other[_][__] for __ in range(self.columns) for _ in range(self.rows)]) == set([True])
 
     def __add__(self, other) -> Matrix:
@@ -74,6 +77,7 @@ class Matrix():
         if type(other) != int: raise TypeError("power must be an integer.")
         if other < 0: return self.inverse()**(-other)
         if self.columns != self.rows or type(other) != int: raise TypeError("Matrix must be square.")
+        if other == 0: return Matrix([[1 if row == column else 0 for column in range(self.columns)] for row in range(self.rows)])
         r = self.clone(True)
         for _ in range(other-1): r.redefine((r * r).values)
         return r
@@ -98,16 +102,18 @@ class Matrix():
         elif self.columns == 3: return self[0][0]*self[1][1]*self[2][2]+self[0][1]*self[1][2]*self[2][0]+self[0][2]*self[1][0]*self[2][1]-self[0][2]*self[1][1]*self[2][0]-self[0][1]*self[1][0]*self[2][2]-self[0][0]*self[1][2]*self[2][1]
         else: raise NotImplementedError
 
-    def adjugate(self) -> Matrix:
-        if self.columns != self.rows: raise TypeError("Matrix must be square.")
-        if self.columns == 1: return Matrix([[1]])
-        elif self.columns == 2: return Matrix([[self[1][1],-self[1][0]],[-self[0][1],self[0][0]]])
-        elif self.columns == 3: return Matrix([[(self[1][1]*self[2][2]-self[1][2]*self[2][1]),-(self[1][0]*self[2][2]-self[1][2]*self[2][0]),(self[1][0]*self[2][1]-self[1][1]*self[2][0])],[-(self[0][1]*self[2][2]-self[0][2]*self[2][1]),(self[0][0]*self[2][2]-self[0][2]*self[2][0]),-(self[0][0]*self[2][1]-self[0][1]*self[2][0])],[(self[0][1]*self[1][2]-self[0][2]*self[1][1]),-(self[0][0]*self[1][2]-self[0][2]*self[1][0]),(self[0][0]*self[1][1]-self[0][1]*self[1][0])]])
-        else: raise NotImplementedError
+    def matrix_of_cofactors(self) -> Matrix:
+            if self.columns != self.rows: raise TypeError("Matrix must be square.")
+            if self.columns == 1: return Matrix([[1]])
+            elif self.columns == 2: return Matrix([[self[1][1],-self[1][0]],[-self[0][1],self[0][0]]])
+            elif self.columns == 3: return Matrix([[(self[1][1]*self[2][2]-self[1][2]*self[2][1]),-(self[1][0]*self[2][2]-self[1][2]*self[2][0]),(self[1][0]*self[2][1]-self[1][1]*self[2][0])],[-(self[0][1]*self[2][2]-self[0][2]*self[2][1]),(self[0][0]*self[2][2]-self[0][2]*self[2][0]),-(self[0][0]*self[2][1]-self[0][1]*self[2][0])],[(self[0][1]*self[1][2]-self[0][2]*self[1][1]),-(self[0][0]*self[1][2]-self[0][2]*self[1][0]),(self[0][0]*self[1][1]-self[0][1]*self[1][0])]])
+            else: raise NotImplementedError
+
+    def adjugate(self) -> Matrix: return self.matrix_of_cofactors().transpose()
 
     def inverse(self) -> Matrix:
         if self.columns != self.rows: raise TypeError("Matrix must be square.")
-        if self.columns in [1,2,3]: return self.adjugate().transpose()*(1/self.determinant())
+        if self.columns in [1,2,3]: return self.adjugate()*(1/self.determinant())
         else: raise NotImplementedError
 
     def lock(self): self.__locked = True
@@ -155,7 +161,8 @@ class FrozenMatrix(Matrix):
     def unlock(self, *args, **kwargs): raise NotImplementedError
     def demutabilize(self, *args, **kwargs): raise NotImplementedError
     def __getitem__(self, idx: int) -> CList:
-        if len(self._Matrix__matrix) <= idx: raise IndexError("row index out of range.")
+        if type(idx) != int: raise TypeError("row index must be an integer.")
+        if len(self._Matrix__matrix) <= idx or idx < 0: raise IndexError("row index out of range.")
         return CList(copy.deepcopy(self._Matrix__matrix[idx]))
     @property 
     def locked(self, *args, **kwargs): return True
